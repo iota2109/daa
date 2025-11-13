@@ -1,0 +1,400 @@
+/////////////first program
+#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <iomanip>
+#include <cmath>
+
+using namespace std;
+
+// Item structure (W: weight, V: value, ratio: V/W)
+struct Item { int w, v; double ratio; };
+
+// Compare function for greedy sort: highest V/W ratio first
+bool compareRatio(const Item& a, const Item& b) {
+    return a.ratio > b.ratio;
+}
+
+// 1. Fractional Knapsack (Greedy Algorithm)
+double frac_knapsack(int W, vector<Item> items) {
+    for (auto& i : items) i.ratio = (double)i.v / i.w;
+    sort(items.begin(), items.end(), compareRatio);
+
+    double totalVal = 0.0;
+    for (const auto& item : items) {
+        if (W == 0) break;
+        if (item.w <= W) {
+            W -= item.w;
+            totalVal += item.v;
+        } else {
+            totalVal += item.v * ((double)W / item.w);
+            break;
+        }
+    }
+    return totalVal;
+}
+
+// 2. 0/1 Knapsack (Dynamic Programming)
+int dp_knapsack(int W, const vector<Item>& items) {
+    // 1D DP array: dp[w] stores max value for capacity w
+    vector<int> dp(W + 1, 0);
+
+    for (const auto& item : items) {
+        // Iterate backwards for 0/1 logic
+        for (int w = W; w >= item.w; --w) {
+            dp[w] = max(dp[w], dp[w - item.w] + item.v);
+        }
+    }
+    return dp[W];
+}
+
+int main() {
+    int N, W;
+    cout << "Enter number of items: "; cin >> N;
+    
+    vector<Item> items(N);
+    cout << "Enter value and weight of each item (V W):" << endl;
+    for (int i = 0; i < N; ++i) {
+        cout << "Item " << i + 1 << ": ";
+        if (!(cin >> items[i].v >> items[i].w) || items[i].w <= 0) return 1;
+    }
+
+    cout << "Enter Knapsack capacity: "; cin >> W;
+
+    // Calculate results
+    double frac_val = frac_knapsack(W, items);
+    int dp_val = dp_knapsack(W, items);
+
+    cout << fixed << setprecision(2);
+    cout << "\n--- Results (Capacity " << W << ") ---" << endl;
+    cout << "Fractional (Greedy) Value: " << frac_val << endl;
+    cout << "0/1 (Dynamic Programming) Value: " << dp_val << endl;
+
+    // Single comparison statement
+    cout << (frac_val >= dp_val ? "\u2705 Fractional value is always greater than or equal to 0/1 value, confirming DP is needed for optimal 0/1 results." : "") << endl;
+
+    return 0;
+}
+
+
+
+///////////////second program
+#include <iostream>
+#include <vector>
+#include <climits>
+#include <algorithm>
+
+using namespace std;
+
+#define INF INT_MAX
+
+struct Edge {
+    int src, dest, weight;
+};
+
+struct Graph {
+    int V;
+    int E;
+    vector<Edge> edges;
+};
+
+void bellmanFord(Graph& graph, int startVertex) {
+    int V = graph.V;
+    
+    vector<long long> dist(V, INF);
+    dist[startVertex] = 0;
+    
+    // Dynamic Programming Phase (V-1 passes)
+    for (int i = 1; i <= V - 1; i++) {
+        bool updated_in_pass = false;
+        
+        for (const auto& edge : graph.edges) {
+            int u = edge.src;
+            int v = edge.dest;
+            int weight = edge.weight;
+
+            if (dist[u] != INF && dist[u] + weight < dist[v]) {
+                dist[v] = dist[u] + weight;
+                updated_in_pass = true;
+            }
+        }
+        
+        if (!updated_in_pass) {
+            break;
+        }
+    }
+
+    // Negative Cycle Check
+    bool negativeCycleDetected = false;
+    for (const auto& edge : graph.edges) {
+        int u = edge.src;
+        int v = edge.dest;
+        int weight = edge.weight;
+
+        if (dist[u] != INF && dist[u] + weight < dist[v]) {
+            negativeCycleDetected = true;
+            break;
+        }
+    }
+
+    cout << "--- Shortest Path Results ---" << endl;
+    if (negativeCycleDetected) {
+        cout << "Negative cycle detected. Shortest paths are undefined." << endl;
+    } else {
+        cout << "Shortest distances from source vertex " << startVertex << ":" << endl;
+        for (int i = 0; i < V; ++i) {
+            cout << "Vertex " << i << ": ";
+            if (dist[i] == INF) {
+                cout << "INF" << endl;
+            } else {
+                cout << dist[i] << endl;
+            }
+        }
+    }
+}
+
+int main() {
+    // Example Graph (V=5, E=8) without a negative cycle
+    Graph graph;
+    graph.V = 5;
+    graph.E = 8;
+    int source = 0;
+
+    graph.edges = {
+        {0, 1, 6},
+        {0, 3, 7},
+        {1, 2, 5},
+        {1, 3, 8},
+        {1, 4, -4},
+        {2, 1, -2},
+        {3, 2, -3},
+        {3, 4, 9}
+    };
+    
+    cout << "Test 1: Graph without Negative Cycle (Source: 0)" << endl;
+    bellmanFord(graph, source);
+    
+    cout << "\nTime Complexity: O(V * E)" << endl;
+
+    // Example with a negative cycle
+    cout << "\nTest 2: Graph with Negative Cycle (Source: 0)" << endl;
+    Graph neg_cycle_graph;
+    neg_cycle_graph.V = 3;
+    neg_cycle_graph.E = 3;
+    neg_cycle_graph.edges = {
+        {0, 1, 1},
+        {1, 2, -1},
+        {2, 0, -1}
+    };
+    bellmanFord(neg_cycle_graph, 0);
+
+
+    return 0;
+}
+
+
+
+
+/////////////third program
+#include <iostream>
+#include <vector>
+#include <cmath>
+
+using namespace std;
+
+void printSolution(const vector<int>& board, int N, int solutionCount) {
+    cout << "\nSolution " << solutionCount << ":\n";
+    for (int i = 0; i < N; ++i) {
+        for (int j = 0; j < N; ++j) {
+            if (board[i] == j) {
+                cout << "Q ";
+            } else {
+                cout << ". ";
+            }
+        }
+        cout << "\n";
+    }
+}
+
+bool isSafe(const vector<int>& board, int row, int col) {
+    for (int i = 0; i < row; ++i) {
+        if (board[i] == col || abs(board[i] - col) == abs(row - i)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void solveNQueensUtil(int N, vector<int>& board, int row, int& solutionCount) {
+    if (row == N) {
+        solutionCount++;
+        printSolution(board, N, solutionCount);
+        return;
+    }
+
+    for (int col = 0; col < N; ++col) {
+        if (isSafe(board, row, col)) {
+            board[row] = col;
+            solveNQueensUtil(N, board, row + 1, solutionCount);
+        }
+    }
+}
+
+int main() {
+    int N;
+
+    cout << "Enter the size of the chessboard (N): ";
+    if (!(cin >> N) || N <= 0) {
+        cerr << "Invalid input. Using N=4 as a default.\n";
+        N = 4;
+    }
+
+    vector<int> board(N);
+    int solutionCount = 0;
+
+    cout << "\nFinding solutions for the " << N << "-Queens problem...\n";
+
+    solveNQueensUtil(N, board, 0, solutionCount);
+
+    if (solutionCount == 0) {
+        cout << "\nNo solutions found for N = " << N << ".\n";
+    } else {
+        cout << "\nSuccessfully found " << solutionCount << " total solutions for N = " << N << ".\n";
+    }
+
+    return 0;
+}
+
+
+
+///////////////fourth program
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <algorithm>
+#include <limits>
+
+using namespace std;
+
+const int N = 4;
+const int INF = numeric_limits<int>::max();
+
+struct Node {
+    int cost;
+    int level;
+    vector<int> path;
+    vector<vector<int>> reducedMatrix;
+    Node() : cost(0), level(0) {}
+    Node(int c, int l, const vector<int>& p, const vector<vector<int>>& m)
+        : cost(c), level(l), path(p), reducedMatrix(m) {}
+};
+
+struct compareNodes {
+    bool operator()(const Node* a, const Node* b) { return a->cost > b->cost; }
+};
+
+int reduceMatrix(vector<vector<int>>& matrix) {
+    int reductionCost = 0;
+    for (int i = 0; i < N; i++) {
+        int minVal = INF;
+        for (int j = 0; j < N; j++) if (matrix[i][j] < minVal) minVal = matrix[i][j];
+        if (minVal != INF) {
+            reductionCost += minVal;
+            for (int j = 0; j < N; j++) if (matrix[i][j] != INF) matrix[i][j] -= minVal;
+        }
+    }
+    for (int j = 0; j < N; j++) {
+        int minVal = INF;
+        for (int i = 0; i < N; i++) if (matrix[i][j] < minVal) minVal = matrix[i][j];
+        if (minVal != INF) {
+            reductionCost += minVal;
+            for (int i = 0; i < N; i++) if (matrix[i][j] != INF) matrix[i][j] -= minVal;
+        }
+    }
+    return reductionCost;
+}
+
+void solveTSP(const vector<vector<int>>& initialAdj) {
+    priority_queue<Node*, vector<Node*>, compareNodes> pq;
+    Node* root = new Node();
+    root->path.push_back(0);
+    root->reducedMatrix = initialAdj;
+    root->cost = reduceMatrix(root->reducedMatrix);
+    pq.push(root);
+
+    int minCost = INF;
+    vector<int> finalPath;
+
+    while (!pq.empty()) {
+        Node* u = pq.top();
+        pq.pop();
+        if (u->cost >= minCost) { delete u; continue; }
+
+        int currentCity = u->path.back();
+
+        if (u->level == N - 1) {
+            int lastToFirstCost = initialAdj[currentCity][0];
+            if (lastToFirstCost != INF && u->cost + lastToFirstCost < minCost) {
+                minCost = u->cost + lastToFirstCost;
+                finalPath = u->path;
+                finalPath.push_back(0);
+            }
+            delete u;
+            continue;
+        }
+
+        for (int nextCity = 1; nextCity < N; nextCity++) {
+            bool visited = (find(u->path.begin(), u->path.end(), nextCity) != u->path.end());
+            if (!visited && u->reducedMatrix[currentCity][nextCity] != INF) {
+                Node* v = new Node();
+                v->level = u->level + 1;
+                v->path = u->path;
+                v->path.push_back(nextCity);
+                v->reducedMatrix = u->reducedMatrix;
+
+                int cost_u_v = u->reducedMatrix[currentCity][nextCity];
+
+                for (int j = 0; j < N; j++) v->reducedMatrix[currentCity][j] = INF;
+                for (int i = 0; i < N; i++) v->reducedMatrix[i][nextCity] = INF;
+
+                v->reducedMatrix[nextCity][0] = INF;
+                
+                int newReductionCost = reduceMatrix(v->reducedMatrix);
+                v->cost = u->cost + cost_u_v + newReductionCost;
+
+                if (v->cost < minCost) pq.push(v);
+                else delete v;
+            }
+        }
+        delete u;
+    }
+
+    if (finalPath.empty() || minCost == INF) {
+        cout << "\nError: No valid TSP cycle found." << endl;
+    } else {
+        cout << "\n--- TSP Solution (LC Branch and Bound) ---" << endl;
+        cout << "Minimum Cost: " << minCost << endl;
+        cout << "Path: ";
+        for (size_t i = 0; i < finalPath.size(); ++i) {
+            cout << finalPath[i];
+            if (i < finalPath.size() - 1) cout << " -> ";
+        }
+        cout << endl;
+    }
+}
+
+int main() {
+    vector<vector<int>> adj = {{INF, 10, 80, 90}, {10, INF, 7, 5}, {80, 7, INF, 6}, {90, 5, 6, INF}};
+    
+    cout << "TSP using LC Branch and Bound\nCost Matrix (" << N << "x" << N << "):" << endl;
+    for (int i = 0; i < N; i++) {
+        for (int j = 0; j < N; j++) {
+            if (adj[i][j] == INF) cout << " INF ";
+            else cout << "  " << adj[i][j] << " ";
+        }
+        cout << endl;
+    }
+
+    solveTSP(adj);
+    return 0;
+}
